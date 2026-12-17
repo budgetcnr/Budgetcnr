@@ -1,0 +1,44 @@
+name: Tuition weekly readiness (read-only)
+on:
+  push:
+    branches: [ops/tuition-weekly-readiness-20261217]
+    paths: [.github/workflows/tuition-weekly-readiness.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/ops/tuition-weekly-readiness-20261217'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check Cloudflare tuition read access without printing records
+        env:
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          const account='dd35a924592f7b7a82dd21bba6aed1f6';
+          const database='0a340b56-cc53-4e0c-9dd0-c4343aadbdf3';
+          const token=process.env.CLOUDFLARE_D1_API_TOKEN;
+          const sql=`WITH active AS (SELECT version FROM fee_import_state WHERE id='active')
+          SELECT EXISTS(SELECT 1 FROM active) AS active_present,
+                 EXISTS(SELECT 1 FROM fee_entries WHERE import_version=(SELECT version FROM active)
+                   AND academic_year=2569 AND semester=2) AS term_present,
+                 EXISTS(SELECT 1 FROM fee_entries WHERE import_version=(SELECT version FROM active)
+                   AND (academic_year<2569 OR (academic_year=2569 AND semester=1))) AS arrears_present`;
+          try {
+            if (!token) throw new Error('missing configuration');
+            const res=await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${database}/query`, {
+              method:'POST', headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+              body:JSON.stringify({sql,params:[]}),signal:AbortSignal.timeout(25000),
+            });
+            if (!res.ok) {console.log('Read-only connectivity did not pass. HTTP '+res.status+'.');process.exit(1);}
+            const doc=await res.json();
+            const output=doc.result?.[0]?.results?.[0];
+            if(!doc.success||!doc.result[0]?.success||!output||output.active_present!==1||output.term_present!==1||output.arrears_present!==1)
+              throw new Error('readiness validation');
+            console.log('Read-only readiness passed; active tuition version and both scopes are present. No amounts or personal data were emitted.');
+          } catch {
+            console.log('Read-only readiness did not pass. No data was changed or disclosed.');
+            process.exitCode=1;
+          }
+          NODE
