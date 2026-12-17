@@ -1,0 +1,35 @@
+name: Weekly tuition balances
+on:
+  push:
+    branches: [main, ops/tuition-weekly-preview-20261217]
+    paths: [cloudflare/tuition-weekly.enc.json]
+permissions:
+  contents: read
+concurrency:
+  group: cnr-tuition-database
+  cancel-in-progress: false
+jobs:
+  weekly:
+    if: github.repository == 'budgetcnr/Budgetcnr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test invariants and encrypted transfer
+        run: node --test scripts/sync-tuition-weekly.test.mjs tests/tuition-transfer.test.mjs
+      - name: Preview the two workbook scopes without writes
+        env:
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          ROSTER_CREDENTIAL_KEY: ${{ secrets.ROSTER_CREDENTIAL_KEY }}
+        run: node scripts/sync-tuition-weekly.mjs cloudflare/tuition-weekly.enc.json
+      - name: Activate a Friday-approved snapshot after full readback
+        if: github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          ROSTER_CREDENTIAL_KEY: ${{ secrets.ROSTER_CREDENTIAL_KEY }}
+        run: node scripts/sync-tuition-weekly.mjs cloudflare/tuition-weekly.enc.json --apply
