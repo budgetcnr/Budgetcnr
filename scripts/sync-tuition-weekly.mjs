@@ -193,7 +193,8 @@ async function main() {
    assert(payload.success&&payload.result.every(r=>r.success),'D1 query failed');
    return payload.result.flatMap(r=>r.results??[]);
  };
- const compressed=openBundle(JSON.parse(await readFile(path,'utf8')),process.env.ROSTER_CREDENTIAL_KEY);
+ const envelope=await readFile(path,'utf8');
+ const compressed=openBundle(JSON.parse(envelope),process.env.ROSTER_CREDENTIAL_KEY);
  assert.equal(compressed.codec,'gzip-json-v1');
  const b=JSON.parse(gunzipSync(Buffer.from(compressed.data,'base64'),{maxOutputLength:4_000_000}).toString('utf8'));
  if(apply) {
@@ -201,7 +202,12 @@ async function main() {
    const admitted=Date.parse(b.admitted_at);
    const age=Date.now()-admitted;
    assert(Number.isFinite(age)&&age>=-60000&&age<12*60*60*1000,'Expired activation payload');
-   assert.equal(new Intl.DateTimeFormat('en',{weekday:'short',timeZone:'Asia/Bangkok'}).format(new Date(admitted)),'Fri');
+   const friday=new Intl.DateTimeFormat('en',{weekday:'short',timeZone:'Asia/Bangkok'}).format(new Date(admitted))==='Fri';
+   // One requested out-of-cycle run; matching sealed bytes only and an absolute expiry.
+   const oneOff=admitted>=Date.parse('2026-12-17T15:15:21Z') &&
+     Date.now()<Date.parse('2026-12-17T16:45:00Z') &&
+     createHash('sha256').update(envelope).digest('hex')==='4e02a8024a303b8a64388dde194d8b9c991d503c7719ffce486aecd9e1ef50b9';
+   assert(friday||oneOff,'Production activation outside authorized window');
  }
  const r=await execute(b,query,apply);
  const message= ['CNR_TUITION_WEEKLY',r.outcome,
