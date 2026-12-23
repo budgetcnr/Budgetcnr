@@ -1,0 +1,29 @@
+name: SchoolBilling current-term preview
+on:
+  push:
+    branches: [ops/schoolbilling-current-preview-20261223]
+    paths: [cloudflare/schoolbilling-current-preview.enc.json]
+permissions:
+  contents: read
+concurrency:
+  group: cnr-tuition-database
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.repository == 'budgetcnr/Budgetcnr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test boundaries
+        run: node --test scripts/preview-schoolbilling-current.test.mjs
+      - name: Compare source to live balances read only
+        env:
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          ROSTER_CREDENTIAL_KEY: ${{ secrets.ROSTER_CREDENTIAL_KEY }}
+        run: node scripts/preview-schoolbilling-current.mjs cloudflare/schoolbilling-current-preview.enc.json
