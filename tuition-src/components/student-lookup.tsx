@@ -93,9 +93,22 @@ export default function StudentLookup({ onResultChange, initialResult, onBack, e
             const buddhistYear = year < 2400 ? year + 543 : year;
             const shortYear = String(buddhistYear).slice(-2);
             const termDetails = buddhistYear === 2569 && rows[0].semester === 2 ? feeDetails : undefined;
+            const unavailable = result.chargesAvailable === false;
+            const outstanding = rows.reduce((sum,row)=>sum+row.outstanding,0);
+            const paid = rows.reduce((sum,row)=>sum+(row.paid ?? 0),0);
+            const status = unavailable ? "รอตรวจสอบ" : outstanding === 0 ? "ชำระแล้ว" : paid > 0 ? "ผ่อนชำระ" : "ค้างชำระ";
             return <Card key={key} className="dashboard-glass"><CardContent className="p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap items-center gap-3">{rows[0].classRoom && <span className="class-chip">{historicalClass(result.student.classRoom, year, rows[0].semester, result.student.classHistory).split("/")[0].replace(" (ไม่ยืนยันห้อง)", "")}</span>}<h4 className="text-lg font-semibold text-blue-950">ภาคเรียนที่ {rows[0].semester}/{shortYear}</h4></div>
-              </div>
+              <details className="term-breakdown">
+                <summary>
+                  <span className="term-label">
+                    {rows[0].classRoom && <span className="class-chip">{historicalClass(result.student.classRoom, year, rows[0].semester, result.student.classHistory).split("/")[0].replace(" (ไม่ยืนยันห้อง)", "")}</span>}
+                    ภาคเรียนที่ {rows[0].semester}/{shortYear}
+                  </span>
+                  <span className={unavailable ? "text-amber-800" : outstanding > 0 ? "text-red-700" : "text-emerald-700"}>
+                    <strong>{unavailable ? "—" : money(outstanding) + " บาท"}</strong>
+                    <span className="block text-xs">{status}</span>
+                  </span>
+                </summary>
               <div className="mt-5 space-y-5">{rows.map((row, index) => <div key={index}>
                 <p className="font-medium">{row.item.replace(/ยอดค้างค่าเทอม|ยอดค้างค่าบำรุงการศึกษา|ค่าเทอม/g, "ค่าบำรุงการศึกษา")}</p>
                 <div className="mt-3 flex items-center justify-end rounded-xl bg-slate-50 px-4 py-3">
@@ -134,6 +147,7 @@ export default function StudentLookup({ onResultChange, initialResult, onBack, e
                   </div>
                 </details>
               )}
+              </details>
             </CardContent></Card>;
           })}
           {groups.length === 0 && <p className="rounded-xl bg-white p-5 text-slate-600">{result.detailsAvailable === false ? result.chargesAvailable === false ? "ยอดรวมและรายละเอียดรายภาคเรียนรอตรวจสอบ" : "รายละเอียดรายภาคเรียนรอตรวจสอบ ใช้ยอดรวมตามรายงาน" : result.chargesAvailable === false ? "รออัปเดตข้อมูลที่ยืนยันได้จากงานการเงิน" : result.reportOnly ? "ชำระครบตามรายงานของห้องนี้" : "ไม่พบรายการเรียกเก็บในระบบ"}</p>}

@@ -191,3 +191,95 @@ button, input { font: inherit; }
 .tuition-fee-details .fee-details-hide,.tuition-fee-details[open] .fee-details-show{display:none}
 .tuition-fee-details[open] .fee-details-hide{display:inline}
 .tuition-fee-details[open] summary svg{transform:rotate(180deg)}
+
+/* Compact individual results, including the advisor's student view. */
+@media (max-width: 1366px) {
+  .tuition-app:has(.student-result) {
+    & .tuition-header > div { padding: 5px 14px; gap: 10px; }
+    & .brand-mark { width: 40px; height: 40px; padding: 3px; }
+    & .mode-selector { padding: 6px 8px 0; gap: 6px; }
+    & .mode-selector button { padding: 5px 8px; min-height: 44px; font-size: 14px; gap: 4px; }
+    & .mode-selector svg { width: 18px; height: 18px; }
+    & .login-shell, & > section:has(.student-result) { padding: 8px clamp(10px, 2vw, 20px); }
+    & .login-grid.is-result { max-width: 960px; }
+  }
+  .student-result {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    overflow-wrap: anywhere;
+    & > div { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+    & > div > * { margin: 0; min-width: 0; }
+    & > div > div:first-child { gap: 4px; }
+    & h2 { font-size: clamp(17px, 4.6vw, 22px); line-height: 1.35; }
+    & button { min-height: 44px; padding-inline: 10px; font-size: 14px; }
+    & h3 { font-size: 17px; line-height: 1.4; }
+    & .dashboard-glass { padding: 0; border-radius: 15px; box-shadow: 0 2px 8px #18385d09; }
+    & [data-slot="card-content"] { padding: 10px 13px; }
+    & [data-slot="card-content"] > p { font-size: 14px; line-height: 1.45; }
+    & [data-slot="card-content"] > * { margin-block: 0; }
+    & [data-slot="card-content"] > .rounded-2xl {
+      display: grid; grid-template-columns: 1fr auto; align-items: center;
+      margin-top: 6px; padding: 7px 10px; border-radius: 10px;
+      & p { margin: 0; font-size: 14px; }
+      & p:nth-child(2) { font-size: 21px; }
+      & p:nth-child(3) { grid-column: 1 / -1; }
+    }
+    & .class-chip { padding: 2px 8px; font-size: 14px; border-radius: 8px; }
+    & .term-breakdown {
+      font-size: 14px;
+      & > div { margin-top: 6px; }
+      & > div > div { margin-block: 0; }
+      & > div > div + div { border-top: 1px solid #dae4ef; margin-top: 6px; padding-top: 6px; }
+      & dl { margin-top: 3px; font-size: 14px; gap: 4px; }
+      & dd { margin: 0; }
+      & dl + p { margin-top: 3px; font-size: 13px; }
+    }
+    /* Keep the second total at the end without covering rows. */
+    & > div > .fixed.bottom-0 { position: static; padding-top: 10px; border-radius: 14px; box-shadow: none; }
+  }
+}
+@media (min-width: 740px) and (max-width: 1366px) {
+  .student-result > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    & > :not(.dashboard-glass:has(.term-breakdown)) { grid-column: 1 / -1; }
+    & [data-slot="card-content"]:has(> h3 + p):has(> .rounded-2xl:last-child) {
+      display: grid; grid-template-columns: 1.2fr 1fr; column-gap: 12px;
+      & > .rounded-2xl { grid-column: 2; grid-row: 1 / 4; margin: 0; }
+    }
+  }
+}
+.term-breakdown {
+  & summary {
+    display: grid;
+    grid-template-columns: 1fr auto 10px;
+    gap: 12px;
+    align-items: center;
+    min-height: 44px;
+    list-style: none;
+    cursor: pointer;
+  }
+  & summary::-webkit-details-marker { display: none; }
+  & summary::after {
+    content: ""; width: 8px; height: 8px; border: solid #536680;
+    border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+  &[open] summary::after { transform: rotate(225deg); }
+  & summary > span:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; font-size: 16px; }
+  & .term-label { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-weight: 600; color: #082b5c; font-size: 15px; }
+}
+@media (max-width: 1366px) {
+  .student-result [data-slot="card-content"]:has(.term-breakdown) { padding-block: 5px; }
+  .student-result .dashboard-glass:has(.term-breakdown) { align-self: start; }
+}
+/* Retain the current portal's compact payment component and fee breakdown. */
+@media(max-width:1366px) {
+ .student-result .student-overview {margin-block:0;gap:10px;align-items:start}
+ .student-result .student-identity {min-width:0}
+ .student-result .student-identity p {font-size:13px;line-height:1.45}
+ .student-result .student-total {padding:8px 10px;border-radius:10px}
+ .student-result .student-total p {margin-block:0}
+ .student-result .student-total p:nth-child(2) {font-size:21px}
+ .student-result .payment-card-compact {margin-top:6px}
+ .student-result .payment-card-compact .payment-card-period {margin-bottom:4px}
+ .student-result .term-breakdown > div .rounded-xl {padding:6px 9px}
+}
