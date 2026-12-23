@@ -1,0 +1,27 @@
+name: Verify Worker deployment access
+on:
+  push:
+    branches: [ops/cloudflare-deploy-readiness-20261223]
+    paths: [.github/workflows/cloudflare-deploy-readiness.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check existing secret access without changing Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_WORKERS_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          for(const name of ['CLOUDFLARE_API_TOKEN','CLOUDFLARE_WORKERS_API_TOKEN','CLOUDFLARE_D1_API_TOKEN']){
+            const token=process.env[name];
+            if(!token){console.log(name+' absent');continue;}
+            try {
+              const res=await fetch('https://api.cloudflare.com/client/v4/accounts/dd35a924592f7b7a82dd21bba6aed1f6/workers/scripts/budgetcnr/settings',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(15000)});
+              console.log(name+' worker-settings HTTP '+res.status);
+            } catch {console.log(name+' request_failed');}
+          }
+          JS
