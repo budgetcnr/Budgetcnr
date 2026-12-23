@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {compare} from './preview-schoolbilling-current.mjs';
+const b={schema:'cnr-schoolbilling-current-preview-v1',unknown:1,current:{revised_at:'2026-12-23T09:00:00Z',rooms:['ม.1/1'],rows:[{student_id:'10001',class_room:'ม.1/1',academic_year:2569,semester:2,outstanding_cents:0},{student_id:'10002',class_room:'ม.1/1',academic_year:2569,semester:2,outstanding_cents:200},{student_id:'10003',class_room:'ม.1/1',academic_year:2569,semester:2,outstanding_cents:300}]}};
+test('preserves absent, skips unknown account and report conflicts',()=>{const r=compare(b,[{student_id:'10001',cents:500},{student_id:'10004',cents:900},{student_id:'10002',cents:700}],[],[{student_id:'10001',total_cents:900},{student_id:'10002',total_cents:0}]);assert.equal(r.changed,1);assert.equal(r.cleared,1);assert.equal(r.decrease_cents,500);assert.equal(r.missing_account,1);assert.equal(r.report_conflict,1);assert.equal(r.preserved_cents,900);});
+test('rejects scope drift and duplicate input',()=>{const invalid=structuredClone(b);invalid.current.rows[0].semester=1;assert.throws(()=>compare(invalid,[],[],[]));const duplicate=structuredClone(b);duplicate.current.rows.push(duplicate.current.rows[0]);assert.throws(()=>compare(duplicate,[],[],[]));});
