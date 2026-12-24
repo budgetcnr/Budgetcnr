@@ -177,7 +177,7 @@ export default function Home() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password">รหัสผ่าน</Label>
-                  <PasswordInput id="password" value={password} onChange={(event) => setPassword(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="รหัสผ่าน" autoComplete="current-password" inputMode="numeric" pattern="[0-9]{8}" maxLength={8} className="portal-input" required />
+                  <PasswordInput id="password" value={password} onChange={(event) => setPassword(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="ววดดปปปป (เกิด)" autoComplete="current-password" inputMode="numeric" pattern="[0-9]{8}" maxLength={8} className="portal-input" required />
                 </div>
                 {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
                 <Button type="submit" disabled={loading} className="portal-button">
