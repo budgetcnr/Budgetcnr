@@ -36,8 +36,9 @@ async function main() {
  assert(!candidates.some(t=>t.id!==old.id&&t.personnel_id===p.personnel),'personnel code belongs to another account');
  assert(!old.personnel_id||old.personnel_id===p.personnel,'source personnel code conflict');
  stage='display name collision';
- const currentNames=await query("SELECT id,full_name FROM teacher_roster WHERE replace(full_name,' ','') LIKE ?",['%'+newNorm+'%']);
- assert(!currentNames.some(t=>t.id!==old.id&&normalize(t.full_name)===newNorm),'new name belongs to another account');
+ assert(!candidates.some(t=>t.id!==old.id&&normalize(t.full_name)===newNorm),'new name belongs to another account');
+ stage='advisory rooms';
+ 
  const rooms=await query('SELECT * FROM teacher_advisory_rooms WHERE teacher_id=? ORDER BY id',[old.id]);
  stage='advisor references';
  const rows=await query('SELECT student_id,advisor FROM student_roster WHERE advisor LIKE ? ORDER BY student_id',['%'+p.oldGiven+'%']);
