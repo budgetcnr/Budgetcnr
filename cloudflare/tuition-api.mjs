@@ -217,7 +217,7 @@ async function POST2(request) {
   const input = payload;
   const nationalId = typeof input?.nationalId === "string" ? input.nationalId.trim() : "";
   const studentId = typeof input?.studentId === "string" ? input.studentId.trim() : "";
-  if (!/^\d{13}$/.test(nationalId) || !/^\d{4,10}$/.test(studentId)) return Response.json({ error: "\u0E01\u0E23\u0E2D\u0E01\u0E40\u0E25\u0E02\u0E1A\u0E31\u0E15\u0E23\u0E1B\u0E23\u0E30\u0E0A\u0E32\u0E0A\u0E19 13 \u0E2B\u0E25\u0E31\u0E01\u0E41\u0E25\u0E30\u0E23\u0E2B\u0E31\u0E2A\u0E19\u0E31\u0E01\u0E40\u0E23\u0E35\u0E22\u0E19\u0E43\u0E2B\u0E49\u0E04\u0E23\u0E1A" }, { status: 400, headers });
+  if (!/^\d{12,13}$/.test(nationalId) || !/^\d{4,10}$/.test(studentId)) return Response.json({ error: "\u0E01\u0E23\u0E2D\u0E01\u0E23\u0E2B\u0E31\u0E2A\u0E1C\u0E48\u0E32\u0E19 12 \u0E2B\u0E23\u0E37\u0E2D 13 \u0E2B\u0E25\u0E31\u0E01\u0E41\u0E25\u0E30\u0E23\u0E2B\u0E31\u0E2A\u0E19\u0E31\u0E01\u0E40\u0E23\u0E35\u0E22\u0E19\u0E43\u0E2B\u0E49\u0E04\u0E23\u0E1A" }, { status: 400, headers });
   if (nationalId === "0000000000000" && studentId === "99999") return Response.json({
     student: { studentId: "99999", fullName: "\u0E19\u0E31\u0E01\u0E40\u0E23\u0E35\u0E22\u0E19 \u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07", classRoom: "\u0E21.6/5", advisor: "\u0E04\u0E23\u0E39\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07" },
     charges: [

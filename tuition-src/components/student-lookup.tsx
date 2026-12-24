@@ -62,7 +62,7 @@ export default function StudentLookup({ onResultChange, initialResult, onBack, e
               <div className="space-y-2"><Label htmlFor="studentId">รหัสนักเรียน</Label>
                 <Input id="studentId" inputMode="numeric" autoComplete="username" value={studentId} onChange={e => setStudentId(e.target.value.replace(/\D/g, "").slice(0, 10))} maxLength={10} pattern="[0-9]{4,10}" placeholder="รหัสนักเรียน" className="portal-input" required /></div>
               <div className="space-y-2"><Label htmlFor="nationalId">รหัสผ่าน</Label>
-                <PasswordInput id="nationalId" inputMode="numeric" autoComplete="off" value={nationalId} onChange={e => setNationalId(e.target.value.replace(/\D/g, "").slice(0, 13))} maxLength={13} pattern="[0-9]{13}" placeholder="รหัสผ่าน" className="portal-input" required /></div>
+                <PasswordInput id="nationalId" inputMode="numeric" autoComplete="off" value={nationalId} onChange={e => setNationalId(e.target.value.replace(/\D/g, "").slice(0, 13))} maxLength={13} pattern="[0-9]{12,13}" placeholder="รหัสผ่าน" className="portal-input" required /></div>
               {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
               <Button disabled={loading} className="portal-button">{loading ? "กำลังตรวจสอบ..." : "เข้าสู่ระบบ"}</Button>
             </form>

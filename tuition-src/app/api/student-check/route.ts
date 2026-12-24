@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const input = payload as { nationalId?: unknown; studentId?: unknown } | null;
   const nationalId = typeof input?.nationalId === "string" ? input.nationalId.trim() : "";
   const studentId = typeof input?.studentId === "string" ? input.studentId.trim() : "";
-  if (!/^\d{13}$/.test(nationalId) || !/^\d{4,10}$/.test(studentId)) return Response.json({ error: "กรอกเลขบัตรประชาชน 13 หลักและรหัสนักเรียนให้ครบ" }, { status: 400, headers });
+  if (!/^\d{12,13}$/.test(nationalId) || !/^\d{4,10}$/.test(studentId)) return Response.json({ error: "กรอกรหัสผ่าน 12 หรือ 13 หลักและรหัสนักเรียนให้ครบ" }, { status: 400, headers });
   if (nationalId === "0000000000000" && studentId === "99999") return Response.json({
     student: { studentId: "99999", fullName: "นักเรียน ตัวอย่าง", classRoom: "ม.6/5", advisor: "ครูตัวอย่าง" },
     charges: [
