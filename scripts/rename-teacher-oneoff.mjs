@@ -23,16 +23,26 @@ async function main() {
  assert(secret&&process.env.CLOUDFLARE_D1_API_TOKEN);
  const p=openBundle(JSON.parse(await readFile(new URL('../cloudflare/rename-teacher-oneoff.enc.json',import.meta.url),'utf8')),secret);
  assert(p.op==='rename-teacher-20261224'&&/^\d{5,6}$/.test(p.personnel)&&p.oldName.startsWith(p.oldGiven+' ')&&p.newName.length>3&&Date.now()<=Date.parse(p.expires)&&Date.now()>Date.parse(p.expires)-7200000);
- stage='identity';
- const teachers=await query('SELECT * FROM teacher_roster WHERE personnel_id=?',[p.personnel]);
- assert(teachers.length===1);
- const old=teachers[0];const oldNorm=normalize(p.oldName),newNorm=normalize(p.newName);
- assert([oldNorm,newNorm].includes(normalize(old.full_name)),'old name mismatch');
+ stage='identity lookup';
+ const oldNorm=normalize(p.oldName),newNorm=normalize(p.newName);
+ const candidates=await query("SELECT * FROM teacher_roster WHERE personnel_id=? OR full_name LIKE ? OR full_name LIKE ?",[p.personnel,'%'+p.oldGiven+'%','%'+p.newName.split(' ')[0]+'%']);
+ const matches=candidates.filter(t=>[oldNorm,newNorm].includes(normalize(t.full_name)));
+ console.log('CNR_RENAME_IDENTITY '+JSON.stringify({candidates:candidates.length,exactNameMatches:matches.length,personnelMatches:candidates.filter(t=>t.personnel_id===p.personnel).length}));
+ stage='exact name identity';
+ assert(matches.length===1,'name not uniquely identified');
+ const old=matches[0];
+ // The person is identified by exact old or new full name; the source personnel code
+ // may be absent in the live roster, but never rename a different account with that code.
+ assert(!candidates.some(t=>t.id!==old.id&&t.personnel_id===p.personnel),'personnel code belongs to another account');
+ assert(!old.personnel_id||old.personnel_id===p.personnel,'source personnel code conflict');
+ stage='display name collision';
  const currentNames=await query("SELECT id,full_name FROM teacher_roster WHERE replace(full_name,' ','') LIKE ?",['%'+newNorm+'%']);
  assert(!currentNames.some(t=>t.id!==old.id&&normalize(t.full_name)===newNorm),'new name belongs to another account');
  const rooms=await query('SELECT * FROM teacher_advisory_rooms WHERE teacher_id=? ORDER BY id',[old.id]);
+ stage='advisor references';
  const rows=await query('SELECT student_id,advisor FROM student_roster WHERE advisor LIKE ? ORDER BY student_id',['%'+p.oldGiven+'%']);
  const replacements=rows.map(r=>({...r,newAdvisor:replaceAdvisor(r.advisor,p)}));
+ console.log('CNR_RENAME_REFERENCES '+JSON.stringify({rows:rows.length,unmatched:replacements.filter(r=>r.advisor===r.newAdvisor||r.newAdvisor.includes(p.oldGiven)).length}));
  assert(replacements.every(r=>r.advisor!==r.newAdvisor&&!r.newAdvisor.includes(p.oldGiven)),'ambiguous advisor text; no writes');
  const groups=new Map();
  for(const r of replacements)groups.set(r.advisor,r.newAdvisor);
@@ -40,8 +50,8 @@ async function main() {
  if(!process.argv.includes('--apply'))return;
  stage='guarded batch';
  const batch=[];
- if(old.full_name!==p.newName)batch.push({sql:'UPDATE teacher_roster SET full_name=? WHERE id=? AND personnel_id=? AND full_name=?',[ 'params']:[p.newName,old.id,p.personnel,old.full_name]});
- for(const [before,after] of groups)batch.push({sql:'UPDATE student_roster SET advisor=? WHERE advisor=? AND EXISTS (SELECT 1 FROM teacher_roster WHERE id=? AND personnel_id=? AND full_name=?)',params:[after,before,old.id,p.personnel,p.newName]});
+ if(old.full_name!==p.newName)batch.push({sql:'UPDATE teacher_roster SET full_name=? WHERE id=? AND personnel_id IS ? AND full_name=?',[ 'params']:[p.newName,old.id,old.personnel_id,old.full_name]});
+ for(const [before,after] of groups)batch.push({sql:'UPDATE student_roster SET advisor=? WHERE advisor=? AND EXISTS (SELECT 1 FROM teacher_roster WHERE id=? AND personnel_id IS ? AND full_name=?)',params:[after,before,old.id,old.personnel_id,p.newName]});
  if(batch.length)await api({batch});
  stage='readback';
  const [after]=await query('SELECT * FROM teacher_roster WHERE id=?',[old.id]);

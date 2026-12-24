@@ -2,7 +2,7 @@ name: Authorized teacher display name correction
 on:
   push:
     branches: [ops/rename-teacher-20261224]
-    paths: [cloudflare/rename-teacher-oneoff.enc.json]
+    paths: [cloudflare/rename-teacher-oneoff.enc.json, scripts/rename-teacher-oneoff.mjs]
 permissions:
   contents: read
 concurrency:
