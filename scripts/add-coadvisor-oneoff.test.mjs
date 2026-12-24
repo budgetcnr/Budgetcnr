@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {plan, studentStatus, derive} from './add-coadvisor-oneoff.mjs';
+const p={name:'Example Teacher',personnel:'123456',password:'01012000',room:'ม.2/9',op:'coadvisor-20261224'};
+const first={id:'a',teacher_id:'existing',class_room:p.room};
+const teacher={id:'t',full_name:'ครูExample Teacher',personnel_id:null,credential_hash:'',login_enabled:0,import_version:'old'};
+test('add new secondary, retaining first',()=>{const x=plan(p,[],[first],[], 'mock-key');assert.equal(x.mode,'create');assert.equal(x.assignment,true);assert.equal(x.keep,first.teacher_id)});
+test('enable matching unassigned roster entry without replacing the original advisor',()=>{const x=plan(p,[teacher],[first],[],'mock-key');assert.equal(x.mode,'enable');assert.equal(x.id,'t')});
+test('refuse collisions and extra scope when enabling',()=>{assert.throws(()=>plan(p,[{...teacher,full_name:'Other'}],[first],[],'mock-key'));assert.throws(()=>plan(p,[teacher],[first],[{class_room:'ม.1/1'}],'mock-key'));assert.throws(()=>plan(p,[],[first,{id:'b',teacher_id:'second',class_room:p.room}],[],'mock-key'))});
+test('existing second remains idempotent, no password reset',()=>{const active={...teacher,personnel_id:p.personnel,login_enabled:1,credential_hash:derive('mock-key',p.personnel,p.password,'abcd')};const x=plan(p,[active],[first,{id:'t:'+p.room,teacher_id:'t',class_room:p.room}],[{class_room:p.room}],'mock-key');assert.equal(x.mode,'existing');assert.equal(x.assignment,false)});
+test('credential status does not expose or guess passwords',()=>{assert.equal(studentStatus(null,'mock-key','1','G123'),'missing');assert.equal(studentStatus({credential_hash:null},'mock-key','1','G123'),'unset');assert.equal(studentStatus({credential_hash:'other'},'mock-key','1','G123'),'configured_unknown')});
